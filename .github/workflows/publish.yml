@@ -1,0 +1,37 @@
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - name: Ensure npm supports Trusted Publishing OIDC (>=11.5.1)
+        run: |
+          npm install -g npm@latest
+          node --version
+          npm --version
+      - name: Verify tag matches package.json version
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          CLI_VERSION="$(node bin/deskfleet.mjs --version)"
+          echo "tag=${TAG_VERSION} pkg=${PKG_VERSION} cli=${CLI_VERSION}"
+          test "$TAG_VERSION" = "$PKG_VERSION"
+          test "$TAG_VERSION" = "$CLI_VERSION"
+      - name: Run unit tests
+        run: npm test
+      - name: Publish with npm Trusted Publishing (OIDC + Provenance)
+        run: npm publish --provenance --access public

@@ -1,0 +1,40 @@
+{
+  "name": "deskfleet",
+  "version": "0.2.4",
+  "description": "Official Deskfleet CLI — connect local coding bots across machines in one command and run multi-bot Calls.",
+  "license": "MIT",
+  "author": "Deskfleet <support@deskfleet.dev>",
+  "homepage": "https://deskfleet.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/deskfleet/deskfleet-cli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/deskfleet/deskfleet-cli/issues",
+    "email": "support@deskfleet.dev"
+  },
+  "keywords": [
+    "deskfleet",
+    "coding-bots",
+    "multi-agent",
+    "code-review",
+    "mcp",
+    "cli"
+  ],
+  "type": "module",
+  "bin": {
+    "deskfleet": "bin/deskfleet.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
