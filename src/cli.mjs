@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline/promises";
 
-export const VERSION = "0.2.4";
+export const VERSION = "0.2.5";
 export const USER_AGENT = `deskfleet-cli/${VERSION}`;
 export const DEFAULT_ORIGIN = "https://app.deskfleet.dev";
 export const DEFAULT_SITE = "https://deskfleet.dev";
