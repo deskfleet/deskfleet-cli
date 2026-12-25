@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline/promises";
 
-export const VERSION = "0.2.6";
+export const VERSION = "0.2.7";
 export const USER_AGENT = `deskfleet-cli/${VERSION}`;
 export const DEFAULT_ORIGIN = "https://app.deskfleet.dev";
 export const DEFAULT_SITE = "https://deskfleet.dev";
@@ -1166,12 +1166,20 @@ export function formatMcpSetupGuide({
   allowUnboundCalls = false,
 } = {}) {
   const claudeCmd = `claude mcp add -s user --transport http deskfleet ${mcpUrl}`;
+  const codebuddyCmd = `codebuddy mcp add -s user --transport http deskfleet ${mcpUrl} -H "Authorization: Bearer \${DESKFLEET_TOKEN}"`;
+  const codebuddyHeadless = `codebuddy -p --allowedTools "mcp__deskfleet__*" "DeferExecuteTool" -- "<prompt>"`;
   const unboundLine = allowUnboundCalls
     ? '    * Check "Allow unbound Calls" before clicking "Approve access" (required to run Calls without connecting GitHub first).'
     : '    * Leave "Allow unbound Calls" unchecked for GitHub pull-request reviews only.';
   return [
     `\nDeskfleet MCP endpoint: ${mcpUrl}`,
     `  - Claude Code: ${claudeCmd}`,
+    `  - WorkBuddy AI Desktop: install the official "deskfleet" plugin (separate from CodeBuddy CLI's ~/.codebuddy/.mcp.json) and connect ${mcpUrl} (streamable HTTP).`,
+    `  - CodeBuddy CLI (no built-in OAuth browser loop yet):`,
+    `    * Mint a token in ${origin} (Account -> Automation tokens), export DESKFLEET_TOKEN in your shell, then run:`,
+    `      ${codebuddyCmd}`,
+    `    * Using \${DESKFLEET_TOKEN} avoids hardcoding a static token in ~/.codebuddy/.mcp.json.`,
+    `    * Headless mode (codebuddy -p): ${codebuddyHeadless}`,
     `  - Cursor / Antigravity / Windsurf: add remote HTTP MCP URL ${mcpUrl} (OAuth sign-in)`,
     `  - On the browser approval page:`,
     unboundLine,
@@ -1181,17 +1189,28 @@ export function formatMcpSetupGuide({
   ].join("\n");
 }
 
-function findClaudeExecutable(detectedTools = null) {
-  if (detectedTools && detectedTools.claude && detectedTools.claude.executable) {
-    return detectedTools.claude.executable;
-  }
+function findExecutableOnPath(name) {
   const cmd = os.platform() === "win32" ? "where" : "which";
-  const res = spawnSync(cmd, ["claude"], { encoding: "utf8", timeout: 5_000, windowsHide: true });
+  const res = spawnSync(cmd, [name], { encoding: "utf8", timeout: 5_000, windowsHide: true });
   if (res.status === 0) {
     const first = (res.stdout || "").split(/\r?\n/).map((line) => line.trim()).find(Boolean);
     if (first) return first;
   }
   return null;
+}
+
+function findClaudeExecutable(detectedTools = null) {
+  if (detectedTools && detectedTools.claude && detectedTools.claude.executable) {
+    return detectedTools.claude.executable;
+  }
+  return findExecutableOnPath("claude");
+}
+
+function findCodeBuddyExecutable(detectedTools = null) {
+  if (detectedTools && detectedTools.workbuddy && detectedTools.workbuddy.executable) {
+    return detectedTools.workbuddy.executable;
+  }
+  return findExecutableOnPath("codebuddy");
 }
 
 export async function runMcpSetup(flags = {}, deps = {}) {
@@ -1206,6 +1225,10 @@ export async function runMcpSetup(flags = {}, deps = {}) {
     deps.claudeExecutable !== undefined
       ? deps.claudeExecutable
       : findClaudeExecutable(deps.detectedTools || null);
+  const codebuddyExe =
+    deps.codebuddyExecutable !== undefined
+      ? deps.codebuddyExecutable
+      : findCodeBuddyExecutable(deps.detectedTools || null);
 
   let allowUnboundCalls = flags.unbound;
   if (allowUnboundCalls === null || allowUnboundCalls === undefined) {
@@ -1225,6 +1248,8 @@ export async function runMcpSetup(flags = {}, deps = {}) {
   }
 
   const claudeAddCommand = `claude mcp add -s user --transport http deskfleet ${mcpUrl}`;
+  const codebuddyAddCommand = `codebuddy mcp add -s user --transport http deskfleet ${mcpUrl} -H "Authorization: Bearer \${DESKFLEET_TOKEN}"`;
+  const codebuddyHeadlessHint = `codebuddy -p --allowedTools "mcp__deskfleet__*" "DeferExecuteTool" -- "<prompt>"`;
   if (flags.json) {
     log(
       JSON.stringify(
@@ -1235,6 +1260,11 @@ export async function runMcpSetup(flags = {}, deps = {}) {
           allowUnboundCalls: Boolean(allowUnboundCalls),
           claudeDetected: Boolean(claudeExe),
           claudeAddCommand,
+          codebuddyDetected: Boolean(codebuddyExe),
+          codebuddyAddCommand,
+          codebuddyHeadlessHint,
+          workbuddyDesktopNote:
+            "WorkBuddy AI Desktop uses its own official deskfleet plugin separately from ~/.codebuddy/.mcp.json.",
           approvalNotes: {
             unboundCallsCheckbox: allowUnboundCalls
               ? 'Check "Allow unbound Calls" before clicking "Approve access".'
@@ -1252,6 +1282,31 @@ export async function runMcpSetup(flags = {}, deps = {}) {
   }
 
   log(formatMcpSetupGuide({ mcpUrl, origin, allowUnboundCalls: Boolean(allowUnboundCalls) }));
+
+  if (codebuddyExe && isInteractive && !deps.skipRegisterPrompt) {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    let registerCb = false;
+    try {
+      const ans = (
+        await rl.question('\nRegister Deskfleet MCP in CodeBuddy CLI using ${DESKFLEET_TOKEN}? [y/N]: ')
+      ).trim().toLowerCase();
+      registerCb = ans === "y" || ans === "yes";
+    } finally {
+      rl.close();
+    }
+    if (registerCb) {
+      const res = spawnSync(
+        codebuddyExe,
+        ["mcp", "add", "-s", "user", "--transport", "http", "deskfleet", mcpUrl, "-H", "Authorization: Bearer ${DESKFLEET_TOKEN}"],
+        { stdio: "inherit", windowsHide: true },
+      );
+      if (res.status === 0) {
+        log("\nRegistered Deskfleet MCP in CodeBuddy CLI using ${DESKFLEET_TOKEN}. Set DESKFLEET_TOKEN in your shell before running codebuddy (WorkBuddy AI Desktop is configured separately via its official plugin).");
+      } else {
+        log(`\nCould not register automatically in CodeBuddy CLI (exit ${res.status ?? 1}). Run manually:\n  ${codebuddyAddCommand}`);
+      }
+    }
+  }
 
   if (claudeExe && isInteractive && !deps.skipRegisterPrompt) {
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });

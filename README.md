@@ -38,7 +38,7 @@ Omit `--model` to follow each CLI's own default model.
 - `npx deskfleet@latest init` — Guided 1-click local bot connection (with optional post-connect MCP setup prompt)
 - `npx deskfleet@latest init --list-tools` — Print detected local coding CLIs and available models as JSON
 - `npx deskfleet@latest init --check` — Run preflight validation without installing or pairing
-- `npx deskfleet@latest mcp` — Print/configure Deskfleet MCP (`https://mcp.deskfleet.dev/mcp`) for your IDE or CLI (`--unbound` / `--no-unbound`)
+- `npx deskfleet@latest mcp` — Print/configure Deskfleet MCP (`https://mcp.deskfleet.dev/mcp`) for Claude Code, WorkBuddy AI Desktop, CodeBuddy CLI (`${DESKFLEET_TOKEN}` + headless hint), and other IDEs (`--unbound` / `--no-unbound`)
 - `npx deskfleet@latest doctor` — Check local prerequisites and Deskfleet reachability
 - `npx deskfleet@latest --version` — Show CLI version
 

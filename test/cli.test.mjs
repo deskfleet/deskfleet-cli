@@ -413,12 +413,16 @@ test("parseArgs parses mcp command and --unbound / --no-unbound / --skip-mcp fla
   assert.throws(() => parseArgs(["mcp", "--unbound", "--no-unbound"]), /Cannot pass both --unbound and --no-unbound/);
 });
 
-test("formatMcpSetupGuide tailors Allow unbound Calls guidance and 10-minute code recovery", () => {
+test("formatMcpSetupGuide tailors Allow unbound Calls guidance, WorkBuddy/CodeBuddy setup, and 10-minute code recovery", () => {
   const withUnbound = formatMcpSetupGuide({ allowUnboundCalls: true });
   assert.match(withUnbound, /https:\/\/mcp\.deskfleet\.dev\/mcp/);
   assert.match(withUnbound, /Check "Allow unbound Calls"/);
   assert.match(withUnbound, /Verify with email code/);
   assert.match(withUnbound, /10 minutes/);
+  assert.match(withUnbound, /WorkBuddy AI Desktop/);
+  assert.match(withUnbound, /codebuddy mcp add -s user --transport http deskfleet/);
+  assert.match(withUnbound, /\$\{DESKFLEET_TOKEN\}/);
+  assert.match(withUnbound, /DeferExecuteTool/);
 
   const prOnly = formatMcpSetupGuide({ allowUnboundCalls: false });
   assert.match(prOnly, /Leave "Allow unbound Calls" unchecked/);
@@ -429,19 +433,23 @@ test("runMcpSetup outputs JSON and non-interactive guide cleanly", async () => {
   const jsonLines = [];
   const rcJson = await runMcpSetup(
     { unbound: true, json: true },
-    { interactive: false, claudeExecutable: null, log: (msg) => jsonLines.push(msg) },
+    { interactive: false, claudeExecutable: null, codebuddyExecutable: "/usr/local/bin/codebuddy", log: (msg) => jsonLines.push(msg) },
   );
   assert.equal(rcJson, 0);
   const payload = JSON.parse(jsonLines.join("\n"));
   assert.equal(payload.cliVersion, VERSION);
   assert.equal(payload.mcpUrl, DEFAULT_MCP_URL);
   assert.equal(payload.allowUnboundCalls, true);
+  assert.equal(payload.codebuddyDetected, true);
+  assert.match(payload.codebuddyAddCommand, /\$\{DESKFLEET_TOKEN\}/);
+  assert.match(payload.codebuddyHeadlessHint, /DeferExecuteTool/);
+  assert.match(payload.workbuddyDesktopNote, /WorkBuddy AI Desktop/);
   assert.equal(payload.approvalNotes.freshIdentityWindowMinutes, 10);
 
   const textLines = [];
   const rcText = await runMcpSetup(
     { unbound: false, json: false },
-    { interactive: false, claudeExecutable: null, log: (msg) => textLines.push(msg) },
+    { interactive: false, claudeExecutable: null, codebuddyExecutable: null, log: (msg) => textLines.push(msg) },
   );
   assert.equal(rcText, 0);
   assert.match(textLines.join("\n"), /Leave "Allow unbound Calls" unchecked/);
