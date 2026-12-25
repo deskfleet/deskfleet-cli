@@ -5,14 +5,14 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline/promises";
 
-export const VERSION = "0.2.5";
+export const VERSION = "0.2.6";
 export const USER_AGENT = `deskfleet-cli/${VERSION}`;
 export const DEFAULT_ORIGIN = "https://app.deskfleet.dev";
 export const DEFAULT_SITE = "https://deskfleet.dev";
 export const DEFAULT_MCP_URL = "https://mcp.deskfleet.dev/mcp";
 export const DEFAULT_EDGE_MODE = "cloudflare";
 export const EXPECTED_PROTOCOL = "deskbot.connector.v0.2";
-export const MAX_TOOLS = 8;
+export const MAX_TOOLS = 12;
 const TOOL_PATTERN = /^[a-z0-9][a-z0-9._-]{0,39}$/;
 const MODEL_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$/;
 const MAX_LISTED_MODELS = 25;
@@ -26,7 +26,18 @@ const TOOL_LABELS = {
   cline: "Cline",
   qoder: "Qoder",
   dsh: "Dsh",
-  workbuddy: "CodeBuddy",
+  copilot: "GitHub Copilot",
+  gemini: "Gemini CLI",
+  agy: "Antigravity",
+  workbuddy: "WorkBuddy",
+};
+
+const GENERIC_CLI_PRESETS = {
+  claude: "claude-code",
+  dsh: "dsh",
+  copilot: "copilot",
+  gemini: "gemini",
+  agy: "agy",
 };
 
 export function normalizeOrigin(raw) {
@@ -748,12 +759,10 @@ export function buildTempWorkerConfig({
   const label = TOOL_LABELS[tool] || (tool.charAt(0).toUpperCase() + tool.slice(1));
   const botAlias = `${computerAlias} ${label}`.slice(0, 60);
   const workerDir = path.join(installRoot, "workers", tool);
-  const driver =
-    tool === "claude"
-      ? { type: "generic-cli", preset: "claude-code", executable: toolInfo?.executable || "claude", runner: "direct" }
-      : tool === "dsh"
-        ? { type: "generic-cli", preset: "dsh", executable: toolInfo?.executable || "dsh", runner: "direct" }
-        : { type: toolInfo?.type || tool, executable: toolInfo?.executable || tool, runner: "direct" };
+  const preset = GENERIC_CLI_PRESETS[tool];
+  const driver = preset
+    ? { type: "generic-cli", preset, executable: toolInfo?.executable || tool, runner: "direct" }
+    : { type: toolInfo?.type || tool, executable: toolInfo?.executable || tool, runner: "direct" };
   if (pinnedModel) {
     driver.model = pinnedModel;
   }
@@ -1410,7 +1419,7 @@ export async function runInit(flags) {
 
   if (detectedNames.length === 0) {
     throw new Error(
-      "No supported local coding CLI was detected (checked claude, codex, cursor, opencode, openclaw, cline, qoder, dsh).\n" +
+      "No supported local coding CLI was detected (checked claude, codex, cursor, opencode, openclaw, cline, qoder, dsh, copilot, gemini, agy, workbuddy).\n" +
         "Install and sign in to at least one local coding CLI, then re-run `npx deskfleet@latest init`.",
     );
   }

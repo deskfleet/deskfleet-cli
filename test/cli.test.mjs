@@ -61,12 +61,12 @@ test("normalizeOrigin enforces bare https origins (or localhost http)", () => {
   assert.throws(() => normalizeOrigin("https://user:pass@app.deskfleet.dev"), /bare origin/);
 });
 
-test("normalizeToolList deduplicates, lowercases, and enforces max 8", () => {
+test("normalizeToolList deduplicates, lowercases, and enforces max 12", () => {
   assert.deepEqual(normalizeToolList(["Claude, codex", "CLAUDE"]), ["claude", "codex"]);
   assert.throws(() => normalizeToolList(["bad tool!"]), /Invalid coding tool name/);
   assert.throws(
-    () => normalizeToolList(["t1,t2,t3,t4,t5,t6,t7,t8,t9"]),
-    /at most 8/,
+    () => normalizeToolList(["t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11,t12,t13"]),
+    /at most 12/,
   );
 });
 
@@ -108,6 +108,47 @@ test("buildTempWorkerConfig sets exact presets for claude and dsh", () => {
   });
   assert.equal(dshCfg.driver.preset, "dsh");
   assert.equal(dshCfg.enrollment.startupMode, "current_user_sign_in");
+
+  for (const [tool, expectedLabel, expectedPreset] of [
+    ["copilot", "GitHub Copilot", "copilot"],
+    ["gemini", "Gemini CLI", "gemini"],
+    ["agy", "Antigravity", "agy"],
+  ]) {
+    const cfg = buildTempWorkerConfig({
+      installRoot: "/tmp/deskbot",
+      tool,
+      toolInfo: { type: "generic-cli", executable: `/usr/local/bin/${tool}` },
+      computerAlias: "Studio Mac",
+      workspace: "/tmp/repo",
+      origin: "https://app.deskfleet.dev",
+      edgeMode: "cloudflare",
+      startup: false,
+    });
+    assert.equal(cfg.alias, `Studio Mac ${expectedLabel}`);
+    assert.deepEqual(cfg.driver, {
+      type: "generic-cli",
+      preset: expectedPreset,
+      executable: `/usr/local/bin/${tool}`,
+      runner: "direct",
+    });
+  }
+
+  const wbCfg = buildTempWorkerConfig({
+    installRoot: "/tmp/deskbot",
+    tool: "workbuddy",
+    toolInfo: { type: "workbuddy", executable: "/usr/local/bin/codebuddy" },
+    computerAlias: "Studio Mac",
+    workspace: "/tmp/repo",
+    origin: "https://app.deskfleet.dev",
+    edgeMode: "cloudflare",
+    startup: false,
+  });
+  assert.equal(wbCfg.alias, "Studio Mac WorkBuddy");
+  assert.deepEqual(wbCfg.driver, {
+    type: "workbuddy",
+    executable: "/usr/local/bin/codebuddy",
+    runner: "direct",
+  });
 });
 
 test("hasValidRuntimeCredential detects matching origin/edge credentials and ignores invalid ones", () => {
