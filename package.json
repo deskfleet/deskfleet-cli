@@ -1,6 +1,6 @@
 {
   "name": "deskfleet",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": "Official Deskfleet CLI — connect local coding bots across machines in one command and run multi-bot Calls.",
   "license": "MIT",
   "author": "Deskfleet <support@deskfleet.dev>",
