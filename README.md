@@ -13,7 +13,7 @@ npx deskfleet@latest init
 What it does:
 1. Verifies Git, Python 3.11+, and `https://app.deskfleet.dev/.well-known/deskbot-connector.json`.
 2. Downloads and caches the official Deskfleet Connector for macOS or Windows.
-3. Detects installed local coding CLIs (`claude`, `codex`, `cursor`, `opencode`, `openclaw`, `cline`, `qoder`, `dsh`) and asks for explicit confirmation of which tools to connect and whether to start at sign-in.
+3. Detects installed local coding CLIs (`claude`, `codex`, `cursor`, `opencode`, `openclaw`, `cline`, `qoder`, `dsh`, `copilot`, `gemini`, `agy`, `workbuddy`) and asks for explicit confirmation of which tools to connect and whether to start at sign-in.
 4. Opens a one-click approval link (`https://app.deskfleet.dev/?view=connect&code=XXXX-XXXX`). If you don't have an account yet, sign up with an 8-digit email code (open beta, no waitlist or card) and approve in one click.
 5. Privately redeems one-time pairing codes (never printed or passed in command-line arguments), installs the Connector supervisor, and verifies online status.
 
